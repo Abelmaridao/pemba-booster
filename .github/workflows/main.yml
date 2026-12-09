@@ -1,0 +1,76 @@
+name: Compilar Pemba Booster
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Organizar ficheiros nas pastas certas
+        run: |
+          set -e
+          mkdir -p app/src/main/java/com/pemba/booster
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/mipmap-mdpi
+          mkdir -p app/src/main/res/mipmap-hdpi
+          mkdir -p app/src/main/res/mipmap-xhdpi
+          mkdir -p app/src/main/res/mipmap-xxhdpi
+          mkdir -p app/src/main/res/mipmap-xxxhdpi
+
+          mv app.build.gradle app/build.gradle
+          mv AndroidManifest.xml app/src/main/AndroidManifest.xml
+          mv MainActivity.kt app/src/main/java/com/pemba/booster/MainActivity.kt
+
+          mv bg_card.xml bg_perm.xml bg_power.xml app/src/main/res/drawable/
+          mv activity_main.xml dialog_add_game.xml item_app_simple.xml item_game.xml app/src/main/res/layout/
+          mv colors.xml strings.xml styles.xml themes.xml app/src/main/res/values/
+
+          mv ic_launcher_mdpi.png app/src/main/res/mipmap-mdpi/ic_launcher.png
+          mv ic_launcher_round_mdpi.png app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+          mv ic_launcher_hdpi.png app/src/main/res/mipmap-hdpi/ic_launcher.png
+          mv ic_launcher_round_hdpi.png app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+          mv ic_launcher_xhdpi.png app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          mv ic_launcher_round_xhdpi.png app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+          mv ic_launcher_xxhdpi.png app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          mv ic_launcher_round_xxhdpi.png app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+          mv ic_launcher_xxxhdpi.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          mv ic_launcher_round_xxxhdpi.png app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+
+          echo "Estrutura organizada:"
+          find app -type f | sort
+
+      - name: Instalar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Instalar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Compilar APK (debug)
+        run: gradle assembleDebug --no-daemon
+
+      - name: Verificar APK gerado
+        run: |
+          APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -1)
+          echo "APK: $APK"
+          ls -la "$APK"
+
+      - name: Enviar APK como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: pemba-booster-debug
+          path: app/build/outputs/apk/debug/*.apk
